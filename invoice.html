@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Invoice Timer</title>
+  <style>
+    :root {
+      --red: #c1121f;
+      --black: #111111;
+      --white: #ffffff;
+      --gray: #e8e8e8;
+      --dark-gray: #2a2a2a;
+      --green: #1f8f4e;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(135deg, #111111, #1b1b1b);
+      color: var(--white);
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      background: #181818;
+      border: 2px solid var(--red);
+      border-radius: 18px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+    }
+
+    .header {
+      background: var(--red);
+      color: var(--white);
+      padding: 24px;
+    }
+
+    .header h1 {
+      margin: 0 0 8px;
+      font-size: 2rem;
+    }
+
+    .header p {
+      margin: 0;
+      opacity: 0.95;
+    }
+
+    .content {
+      padding: 24px;
+    }
+
+    .top-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field label {
+      font-weight: bold;
+      color: var(--white);
+    }
+
+    .field input,
+    .field textarea,
+    .field select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid #444;
+      background: #fff;
+      color: #111;
+      font-size: 1rem;
+    }
+
+    .rows-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin: 12px 0 16px;
+      flex-wrap: wrap;
+    }
+
+    .rows-header h2 {
+      margin: 0;
+      color: var(--white);
+    }
+
+    .entries {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .entry {
+      background: #222;
+      border: 1px solid #444;
+      border-left: 6px solid var(--red);
+      border-radius: 16px;
+      padding: 18px;
+    }
+
+    .entry-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      align-items: end;
+    }
+
+    .entry-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      opacity: 0.95;
+    }
+
+    .btn-red {
+      background: var(--red);
+      color: var(--white);
+    }
+
+    .btn-black {
+      background: var(--black);
+      color: var(--white);
+      border: 1px solid #555;
+    }
+
+    .btn-white {
+      background: var(--white);
+      color: var(--black);
+    }
+
+    .btn-green {
+      background: var(--green);
+      color: var(--white);
+    }
+
+    .totals {
+      margin-top: 26px;
+      background: #101010;
+      border: 2px solid var(--red);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .totals-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      align-items: center;
+    }
+
+    .total-box {
+      background: #fff;
+      color: #111;
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .total-box h3 {
+      margin: 0 0 6px;
+      font-size: 0.95rem;
+      color: #444;
+    }
+
+    .total-box p {
+      margin: 0;
+      font-size: 1.4rem;
+      font-weight: bold;
+    }
+
+    .invoice-preview {
+      margin-top: 22px;
+      background: #fff;
+      color: #111;
+      border-radius: 16px;
+      padding: 20px;
+      display: none;
+    }
+
+    .invoice-preview h2,
+    .invoice-preview h3,
+    .invoice-preview p {
+      margin-top: 0;
+    }
+
+    .invoice-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 14px;
+      font-size: 0.95rem;
+    }
+
+    .invoice-table th,
+    .invoice-table td {
+      border: 1px solid #ccc;
+      padding: 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .invoice-table th {
+      background: #f3f3f3;
+    }
+
+    .small {
+      font-size: 0.88rem;
+      color: #d6d6d6;
+    }
+
+    @media print {
+      body {
+        background: #fff;
+        padding: 0;
+      }
+
+      .container {
+        border: none;
+        box-shadow: none;
+      }
+
+      .header,
+      .content > :not(.invoice-preview) {
+        display: none !important;
+      }
+
+      .invoice-preview {
+        display: block !important;
+        box-shadow: none;
+        border-radius: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Invoice Timer</h1>
+      <p>Track work time by date, add notes, calculate totals, and generate an invoice.</p>
+    </div>
+
+    <div class="content">
+      <div class="top-grid">
+        <div class="field">
+          <label for="clientName">Name</label>
+          <input type="text" id="clientName" placeholder="Enter client or invoice name" />
+        </div>
+
+        <div class="field">
+          <label for="invoiceNumber">Invoice #</label>
+          <input type="text" id="invoiceNumber" placeholder="INV-001" />
+        </div>
+
+        <div class="field">
+          <label for="hourlyRate">Hourly Rate ($)</label>
+          <input type="number" id="hourlyRate" min="0" step="0.01" placeholder="50.00" />
+        </div>
+      </div>
+
+      <div class="rows-header">
+        <h2>Work Entries</h2>
+        <button class="btn-red" id="addEntryBtn">+ Add Another Date</button>
+      </div>
+
+      <div id="entries" class="entries"></div>
+
+      <div class="totals">
+        <div class="totals-grid">
+          <div class="total-box">
+            <h3>Total Hours</h3>
+            <p id="totalHours">0.00</p>
+          </div>
+          <div class="total-box">
+            <h3>Total Invoice</h3>
+            <p id="totalInvoice">$0.00</p>
+          </div>
+        </div>
+
+        <div class="entry-actions" style="margin-top: 18px;">
+          <button class="btn-green" id="generateInvoiceBtn">Generate Invoice</button>
+          <button class="btn-white" id="printInvoiceBtn">Print / Save PDF</button>
+        </div>
+      </div>
+
+      <div class="invoice-preview" id="invoicePreview"></div>
+    </div>
+  </div>
+
+  <template id="entryTemplate">
+    <div class="entry">
+      <div class="entry-grid">
+        <div class="field">
+          <label>Date</label>
+          <input type="date" class="entry-date" />
+        </div>
+
+        <div class="field">
+          <label>Start Time</label>
+          <input type="time" class="start-time" />
+        </div>
+
+        <div class="field">
+          <label>End Time</label>
+          <input type="time" class="end-time" />
+        </div>
+
+        <div class="field">
+          <label>Elapsed</label>
+          <input type="text" class="elapsed-display" value="0h 0m 0s" readonly />
+        </div>
+
+        <div class="field">
+          <label>Amount</label>
+          <input type="text" class="amount-display" value="$0.00" readonly />
+        </div>
+      </div>
+
+      <div class="field" style="margin-top: 14px;">
+        <label>Notes</label>
+        <textarea class="notes" rows="3" placeholder="What did you do for this invoice?"></textarea>
+      </div>
+
+      <div class="entry-actions">
+        <button class="btn-green start-btn">Start</button>
+        <button class="btn-black stop-btn">Stop</button>
+        <button class="btn-red delete-btn">Delete</button>
+      </div>
+      <div class="small live-status">Timer not running.</div>
+    </div>
+  </template>
+
+  <script>
+    const entriesContainer = document.getElementById('entries');
+    const addEntryBtn = document.getElementById('addEntryBtn');
+    const hourlyRateInput = document.getElementById('hourlyRate');
+    const totalHoursEl = document.getElementById('totalHours');
+    const totalInvoiceEl = document.getElementById('totalInvoice');
+    const generateInvoiceBtn = document.getElementById('generateInvoiceBtn');
+    const printInvoiceBtn = document.getElementById('printInvoiceBtn');
+    const invoicePreview = document.getElementById('invoicePreview');
+
+    function formatCurrency(value) {
+      return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD'
+      }).format(value || 0);
+    }
+
+    function formatSeconds(totalSeconds) {
+      const safeSeconds = Math.max(0, Math.floor(totalSeconds || 0));
+      const hours = Math.floor(safeSeconds / 3600);
+      const minutes = Math.floor((safeSeconds % 3600) / 60);
+      const seconds = safeSeconds % 60;
+      return `${hours}h ${minutes}m ${seconds}s`;
+    }
+
+    function parseTimeToDate(dateStr, timeStr) {
+      if (!dateStr || !timeStr) return null;
+      const full = new Date(`${dateStr}T${timeStr}`);
+      return isNaN(full.getTime()) ? null : full;
+    }
+
+    function createEntry() {
+      const template = document.getElementById('entryTemplate');
+      const node = template.content.firstElementChild.cloneNode(true);
+
+      const dateInput = node.querySelector('.entry-date');
+      const startInput = node.querySelector('.start-time');
+      const endInput = node.querySelector('.end-time');
+      const elapsedDisplay = node.querySelector('.elapsed-display');
+      const amountDisplay = node.querySelector('.amount-display');
+      const startBtn = node.querySelector('.start-btn');
+      const stopBtn = node.querySelector('.stop-btn');
+      const deleteBtn = node.querySelector('.delete-btn');
+      const liveStatus = node.querySelector('.live-status');
+      const notes = node.querySelector('.notes');
+
+      dateInput.value = new Date().toISOString().split('T')[0];
+
+      const state = {
+        running: false,
+        timerId: null,
+        startDateObj: null,
+        elapsedSeconds: 0
+      };
+
+      function recalcEntry() {
+        let seconds = state.elapsedSeconds;
+
+        const startDate = parseTimeToDate(dateInput.value, startInput.value);
+        const endDate = parseTimeToDate(dateInput.value, endInput.value);
+
+        if (startDate && endDate && endDate >= startDate) {
+          seconds = Math.floor((endDate - startDate) / 1000);
+          state.elapsedSeconds = seconds;
+        }
+
+        elapsedDisplay.value = formatSeconds(seconds);
+        const rate = parseFloat(hourlyRateInput.value) || 0;
+        const amount = (seconds / 3600) * rate;
+        amountDisplay.value = formatCurrency(amount);
+        updateTotals();
+      }
+
+      function tick() {
+        if (!state.running || !state.startDateObj) return;
+        const now = new Date();
+        state.elapsedSeconds = Math.floor((now - state.startDateObj) / 1000);
+        elapsedDisplay.value = formatSeconds(state.elapsedSeconds);
+        const rate = parseFloat(hourlyRateInput.value) || 0;
+        amountDisplay.value = formatCurrency((state.elapsedSeconds / 3600) * rate);
+        liveStatus.textContent = 'Timer running...';
+        updateTotals();
+      }
+
+      startBtn.addEventListener('click', () => {
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        const hh = String(now.getHours()).padStart(2, '0');
+        const min = String(now.getMinutes()).padStart(2, '0');
+
+        dateInput.value = `${yyyy}-${mm}-${dd}`;
+        startInput.value = `${hh}:${min}`;
+        endInput.value = '';
+        state.startDateObj = new Date();
+        state.elapsedSeconds = 0;
+        state.running = true;
+        clearInterval(state.timerId);
+        state.timerId = setInterval(tick, 1000);
+        liveStatus.textContent = 'Timer running...';
+        tick();
+      });
+
+      stopBtn.addEventListener('click', () => {
+        if (!state.running || !state.startDateObj) return;
+        clearInterval(state.timerId);
+        state.running = false;
+
+        const stopTime = new Date();
+        const hh = String(stopTime.getHours()).padStart(2, '0');
+        const min = String(stopTime.getMinutes()).padStart(2, '0');
+        endInput.value = `${hh}:${min}`;
+
+        state.elapsedSeconds = Math.floor((stopTime - state.startDateObj) / 1000);
+        liveStatus.textContent = 'Timer stopped.';
+        recalcEntry();
+      });
+
+      deleteBtn.addEventListener('click', () => {
+        clearInterval(state.timerId);
+        node.remove();
+        updateTotals();
+      });
+
+      [dateInput, startInput, endInput, notes].forEach(el => {
+        el.addEventListener('input', recalcEntry);
+      });
+
+      entriesContainer.appendChild(node);
+      recalcEntry();
+    }
+
+    function getEntryData() {
+      const rate = parseFloat(hourlyRateInput.value) || 0;
+      const entryNodes = [...document.querySelectorAll('.entry')];
+
+      return entryNodes.map(entry => {
+        const date = entry.querySelector('.entry-date').value;
+        const start = entry.querySelector('.start-time').value;
+        const end = entry.querySelector('.end-time').value;
+        const notes = entry.querySelector('.notes').value.trim();
+
+        const startDate = parseTimeToDate(date, start);
+        const endDate = parseTimeToDate(date, end);
+        let seconds = 0;
+        if (startDate && endDate && endDate >= startDate) {
+          seconds = Math.floor((endDate - startDate) / 1000);
+        } else {
+          const elapsedText = entry.querySelector('.elapsed-display').value;
+          const match = elapsedText.match(/(\d+)h\s+(\d+)m\s+(\d+)s/);
+          if (match) {
+            seconds = (+match[1] * 3600) + (+match[2] * 60) + (+match[3]);
+          }
+        }
+
+        return {
+          date,
+          start,
+          end,
+          notes,
+          seconds,
+          amount: (seconds / 3600) * rate
+        };
+      });
+    }
+
+    function updateTotals() {
+      const items = getEntryData();
+      const totalSeconds = items.reduce((sum, item) => sum + item.seconds, 0);
+      const totalAmount = items.reduce((sum, item) => sum + item.amount, 0);
+      totalHoursEl.textContent = (totalSeconds / 3600).toFixed(2);
+      totalInvoiceEl.textContent = formatCurrency(totalAmount);
+    }
+
+    function generateInvoice() {
+      const clientName = document.getElementById('clientName').value.trim() || 'Unnamed Client';
+      const invoiceNumber = document.getElementById('invoiceNumber').value.trim() || 'N/A';
+      const hourlyRate = parseFloat(hourlyRateInput.value) || 0;
+      const items = getEntryData();
+      const totalSeconds = items.reduce((sum, item) => sum + item.seconds, 0);
+      const totalAmount = items.reduce((sum, item) => sum + item.amount, 0);
+
+      const rows = items.map(item => `
+        <tr>
+          <td>${item.date || '-'}</td>
+          <td>${item.start || '-'} - ${item.end || '-'}</td>
+          <td>${(item.seconds / 3600).toFixed(2)}</td>
+          <td>${item.notes || '-'}</td>
+          <td>${formatCurrency(item.amount)}</td>
+        </tr>
+      `).join('');
+
+      invoicePreview.innerHTML = `
+        <h2>Invoice</h2>
+        <p><strong>Name:</strong> ${clientName}</p>
+        <p><strong>Invoice #:</strong> ${invoiceNumber}</p>
+        <p><strong>Hourly Rate:</strong> ${formatCurrency(hourlyRate)}</p>
+        <p><strong>Date Generated:</strong> ${new Date().toLocaleDateString()}</p>
+
+        <table class="invoice-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Time</th>
+              <th>Hours</th>
+              <th>Notes</th>
+              <th>Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows || '<tr><td colspan="5">No entries yet.</td></tr>'}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th colspan="2">Total</th>
+              <th>${(totalSeconds / 3600).toFixed(2)}</th>
+              <th></th>
+              <th>${formatCurrency(totalAmount)}</th>
+            </tr>
+          </tfoot>
+        </table>
+      `;
+
+      invoicePreview.style.display = 'block';
+    }
+
+    addEntryBtn.addEventListener('click', createEntry);
+    hourlyRateInput.addEventListener('input', updateTotals);
+    generateInvoiceBtn.addEventListener('click', generateInvoice);
+    printInvoiceBtn.addEventListener('click', () => {
+      generateInvoice();
+      window.print();
+    });
+
+    createEntry();
+  </script>
+</body>
+</html>
